@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GestiShop — Catalogue</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#/produits">Gesti<span>Shop</span></a>
+
+      <nav id="nav-liens" aria-label="Navigation principale">
+        <a class="nav-link" href="#/produits">Produits</a>
+        <a class="nav-link" href="#/categories">Catégories</a>
+        <a class="nav-link" id="lien-utilisateurs" href="#/utilisateurs" hidden>Utilisateurs</a>
+      </nav>
+
+      <div id="compte-visiteur">
+        <a class="btn1" href="#/connexion">Se connecter</a>
+        <a class="btn1 btn2" href="#/inscription">Créer un compte</a>
+      </div>
+
+      <div class="account" id="compte-connecte" hidden>
+        <span class="avatar" id="initiales"></span>
+        <span id="nom-utilisateur"></span>
+        <button class="btn1" id="btn-deconnexion">Déconnexion</button>
+      </div>
+    </header>
+
+    <main id="app" class="container"></main>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <dialog id="modale" class="dialog"></dialog>
+
+    <!-- Modèle HTML de la page des produits -->
+    <template id="modele-produits">
+      <p class="banner" id="message-visiteur" hidden>
+        Catalogue en lecture seule. Connectez-vous pour modifier les produits.
+      </p>
+
+      <div class="page-heading">
+        <div>
+          <h1>Catalogue produits</h1>
+          <p class="muted" id="compteur"></p>
+          <p id="message-categories" hidden>
+            Aucune catégorie. Commencez par <a href="#/categories">créer une catégorie</a>.
+          </p>
+        </div>
+        <button class="btn1 btn2" id="btn-ajouter" hidden>Nouveau produit</button>
+      </div>
+
+      <section class="panel">
+        <div class="filters">
+          <input id="recherche" type="search" placeholder="Rechercher un produit...">
+          <select id="filtre-categorie">
+            <option value="">Toutes les catégories</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th>Catégorie</th>
+                <th>Prix</th>
+                <th>Stock</th>
+                <th>Note</th>
+                <th id="colonne-actions" hidden>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="liste-produits"></tbody>
+          </table>
+          <div class="empty" id="message-vide" hidden>
+            <p>Aucun produit trouvé.</p>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- Modèle HTML d'une ligne de produit -->
+    <template id="modele-ligne-produit">
+      <tr>
+        <td class="product-name" data-nom></td>
+        <td><span class="badge" data-categorie></span></td>
+        <td data-prix></td>
+        <td data-stock></td>
+        <td data-note></td>
+        <td class="actions" data-actions hidden>
+          <button class="btn1" data-action="modifier">Modifier</button>
+          <button class="btn1 btn3" data-action="supprimer">Supprimer</button>
+        </td>
+      </tr>
+    </template>
+
+    <!-- Modèle HTML du formulaire produit -->
+    <template id="modele-form-produit">
+      <form method="dialog" class="dialog-inner" id="form-produit">
+        <h2 id="titre-form-produit"></h2>
+        <input type="hidden" name="id">
+
+        <div class="field">
+          <label for="produit-nom">Nom du produit *</label>
+          <input id="produit-nom" name="nom" type="text" required>
+          <p class="field-error" data-erreur="nom"></p>
+        </div>
+
+        <div class="field">
+          <label for="produit-categorie">Catégorie *</label>
+          <select id="produit-categorie" name="categorie"></select>
+          <p class="field-error" data-erreur="categorie"></p>
+        </div>
+
+        <div class="field">
+          <label for="produit-prix">Prix en FCFA *</label>
+          <input id="produit-prix" name="prix" type="number" min="1" step="1" required>
+          <p class="field-error" data-erreur="prix"></p>
+        </div>
+
+        <div class="field">
+          <label for="produit-stock">Stock *</label>
+          <input id="produit-stock" name="stock" type="number" min="0" step="1" required>
+          <p class="field-error" data-erreur="stock"></p>
+        </div>
+
+        <div class="field">
+          <label for="produit-note">Note de 0 à 5 *</label>
+          <input id="produit-note" name="note" type="number" min="0" max="5" step="0.1" required>
+          <p class="field-error" data-erreur="note"></p>
+        </div>
+
+        <p class="field-error" data-erreur="global"></p>
+        <div class="dialog-actions">
+          <button class="btn1" value="cancel">Annuler</button>
+          <button class="btn1 btn2" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </template>
+
+    <!-- Modèle HTML de la page des catégories -->
+    <template id="modele-categories">
+      <div class="page-heading">
+        <div>
+          <h1>Catégories</h1>
+          <p class="muted">Les catégories du catalogue</p>
+        </div>
+      </div>
+      <section class="panel table-wrap">
+        <table>
+          <thead>
+            <tr><th>Catégorie</th><th>Code</th><th>Produits</th><th id="titre-actions-categorie" hidden>Actions</th></tr>
+          </thead>
+          <tbody id="liste-categories"></tbody>
+        </table>
+        <div class="empty" id="categories-vides" hidden>
+          <p>Aucune catégorie pour le moment.</p>
+        </div>
+      </section>
+      <section class="panel auth-card" id="formulaire-categorie" hidden>
+        <h2>Nouvelle catégorie</h2>
+        <form id="form-categorie">
+          <input type="hidden" name="id">
+          <div class="field">
+            <label for="categorie-libelle">Nom</label>
+            <input id="categorie-libelle" name="libelle" required>
+            <p class="field-error" data-erreur="libelle"></p>
+          </div>
+          <div class="field">
+            <label for="categorie-description">Description</label>
+            <input id="categorie-description" name="description">
+          </div>
+          <button class="btn1 btn2" id="btn-enregistrer-categorie" type="submit">Ajouter une catégorie</button>
+        </form>
+      </section>
+    </template>
+
+    <!-- Modèle HTML de la page des comptes -->
+    <template id="modele-utilisateurs">
+      <section class="panel auth-card">
+        <h1>Utilisateurs</h1>
+        <p class="muted">Liste des comptes enregistrés.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th></tr></thead>
+            <tbody id="liste-utilisateurs"></tbody>
+          </table>
+        </div>
+        <h2>Nouveau compte</h2>
+        <form id="form-utilisateur">
+          <div class="field">
+            <label for="utilisateur-prenom">Prénom</label>
+            <input id="utilisateur-prenom" name="prenom" required>
+            <p class="field-error" data-erreur="prenom"></p>
+          </div>
+          <div class="field">
+            <label for="utilisateur-nom">Nom</label>
+            <input id="utilisateur-nom" name="nom" required>
+            <p class="field-error" data-erreur="nom"></p>
+          </div>
+          <div class="field">
+            <label for="utilisateur-email">Email</label>
+            <input id="utilisateur-email" name="email" type="email" required>
+            <p class="field-error" data-erreur="email"></p>
+          </div>
+          <div class="field">
+            <label for="utilisateur-motdepasse">Mot de passe</label>
+            <input id="utilisateur-motdepasse" name="motDePasse" type="password" required>
+            <p class="field-error" data-erreur="motDePasse"></p>
+          </div>
+          <div class="field">
+            <label for="utilisateur-confirmation">Confirmer le mot de passe</label>
+            <input id="utilisateur-confirmation" name="confirmation" type="password" required>
+            <p class="field-error" data-erreur="confirmation"></p>
+          </div>
+          <div class="field">
+            <label for="utilisateur-role">Rôle</label>
+            <select id="utilisateur-role" name="role">
+              <option value="user">Utilisateur</option>
+              <option value="admin">Administrateur</option>
+            </select>
+          </div>
+          <button class="btn1 btn2" type="submit">Créer le compte</button>
+        </form>
+      </section>
+    </template>
+
+    <!-- Modèle HTML du formulaire d'inscription -->
+    <template id="modele-inscription">
+      <section class="auth-card">
+        <h1>Créer un compte</h1>
+        <p class="muted">Inscrivez-vous pour gérer le catalogue.</p>
+        <form id="form-inscription">
+          <div class="field">
+            <label for="inscription-prenom">Prénom *</label>
+            <input id="inscription-prenom" name="prenom" required>
+            <p class="field-error" data-erreur="prenom"></p>
+          </div>
+          <div class="field">
+            <label for="inscription-nom">Nom *</label>
+            <input id="inscription-nom" name="nom" required>
+            <p class="field-error" data-erreur="nom"></p>
+          </div>
+          <div class="field">
+            <label for="inscription-email">Adresse email *</label>
+            <input id="inscription-email" name="email" type="email" required>
+            <p class="field-error" data-erreur="email"></p>
+          </div>
+          <div class="field">
+            <label for="inscription-motdepasse">Mot de passe *</label>
+            <input id="inscription-motdepasse" name="motDePasse" type="password" required>
+            <p class="hint">8 caractères minimum, 1 majuscule et 1 chiffre.</p>
+            <p class="field-error" data-erreur="motDePasse"></p>
+          </div>
+          <div class="field">
+            <label for="inscription-confirmation">Confirmer le mot de passe *</label>
+            <input id="inscription-confirmation" name="confirmation" type="password" required>
+            <p class="field-error" data-erreur="confirmation"></p>
+          </div>
+          <button class="btn1 btn2" type="submit">Créer mon compte</button>
+        </form>
+        <p class="form-footer">Déjà inscrit ? <a href="#/connexion">Se connecter</a></p>
+      </section>
+    </template>
+
+    <!-- Modèle HTML du formulaire de connexion -->
+    <template id="modele-connexion">
+      <section class="auth-card">
+        <h1>Connexion</h1>
+        <p class="muted">Connectez-vous à votre compte.</p>
+        <form id="form-connexion">
+          <div class="field">
+            <label for="connexion-email">Adresse email</label>
+            <input id="connexion-email" name="email" type="email" required>
+            <p class="field-error" data-erreur="email"></p>
+          </div>
+          <div class="field">
+            <label for="connexion-motdepasse">Mot de passe</label>
+            <input id="connexion-motdepasse" name="motDePasse" type="password" required>
+            <p class="field-error" data-erreur="motDePasse"></p>
+          </div>
+          <button class="btn1 btn2" type="submit">Se connecter</button>
+        </form>
+        <p class="form-footer">Pas encore de compte ? <a href="#/inscription">Créer un compte</a></p>
+        <p class="hint">Compte de démonstration : admin@gestishop.sn / Admin@2026</p>
+      </section>
+    </template>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
